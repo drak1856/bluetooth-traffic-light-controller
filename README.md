@@ -10,9 +10,11 @@ An instructor or technician running a traffic-light demonstration usually has
 to stand at the controller to change the lights. This project removes that
 limit: a Raspberry Pi Pico 2 W runs a three-light traffic signal (red, yellow,
 green), and the operator controls it wirelessly from a phone or browser over
-Bluetooth Low Energy (BLE). A physical potentiometer on the board sets the
-speed of the automatic blink and fade patterns, so the demonstration combines
-wireless commands with a hands-on physical input.
+Bluetooth Low Energy (BLE). A resistor voltage divider on the board sets the
+speed of the automatic blink and fade patterns. The divider is my own
+material, included with the professor's permission: the potentiometer first
+used for this input did not respond, so two fixed resistors now feed a set
+voltage to the same analog input.
 
 ## Features
 
@@ -29,7 +31,8 @@ Send one plain-text command at a time over BLE:
 
 - Commands are case-insensitive (`Red` works) and unknown words are ignored.
 - Blink step is 1000 ms and fade updates every 20 ms; both are scaled by the
-  potentiometer (0.5x to 1.5x timing multiplier).
+  voltage read at GP26 (0.5x to 1.5x timing multiplier). With the fixed
+  resistor divider that voltage, and therefore the speed, is fixed.
 - LEDs are dimmable through hardware PWM.
 - Every received message is printed to the USB Serial Monitor, which makes
   the communication easy to demonstrate and debug.
@@ -39,7 +42,8 @@ Send one plain-text command at a time over BLE:
 - Raspberry Pi Pico 2 W
 - 3 LEDs (red, yellow, green)
 - 3 x 220 Ω resistors
-- 1 x 10 kΩ potentiometer (B10K)
+- 2 resistors forming a voltage divider between 3V3 and GND, middle point
+  to GP26
 - Breadboard and jumper wires
 - USB data cable
 
@@ -50,7 +54,7 @@ Send one plain-text command at a time over BLE:
 | Red LED              | GP5      | Through 220 Ω to anode, cathode to GND |
 | Yellow LED           | GP10     | Through 220 Ω to anode, cathode to GND |
 | Green LED            | GP15     | Through 220 Ω to anode, cathode to GND |
-| Potentiometer wiper  | GP26     | ADC0; outer pins to 3V3 and GND        |
+| Voltage divider mid  | GP26     | ADC0; divider between 3V3 and GND      |
 
 LED polarity: long leg (anode) toward the resistor/GPIO, short leg
 (cathode) to GND.
@@ -62,7 +66,9 @@ LED polarity: long leg (anode) toward the resistor/GPIO, short leg
 ## Software design
 
 - **Input class** — `POTENTIOMETER` (`potentiometer.h`) reads the analog
-  potentiometer on ADC0 and returns a 0–4095 value.
+  voltage on ADC0 and returns a 0–4095 value. In the final build that voltage
+  comes from the fixed resistor divider described above, so the class and
+  code are unchanged; only the source of the voltage changed.
 - **Output class** — `DIMMABLE_LED` (`LED.h`) drives each LED with hardware
   PWM and sets brightness from 0 to 100 percent.
 - **Timer** — `TIMER` (`timer.h`) provides non-blocking timing, so blink and
@@ -104,4 +110,4 @@ LED polarity: long leg (anode) toward the resistor/GPIO, short leg
 4. Scan, select `CET2411_01`, and connect.
 5. Set the message format to **Plain text (HM-10)**.
 6. Type a command (`red`, `yellow`, `green`, `blink`, `fade`, `off`) and
-   send it. Turn the potentiometer to change the blink/fade speed.
+   send it. The blink/fade speed is set by the fixed resistor divider.
